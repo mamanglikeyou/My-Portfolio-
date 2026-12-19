@@ -15,20 +15,23 @@ export const GET = async (req: Request) => {
 
   try {
     const supabase = createClient();
-    const { error } = await supabase.from("projects").select("id").limit(1);
+    const now = new Date().toISOString();
+    const { error } = await supabase
+      .from("keep_alive")
+      .upsert({ id: 1, pinged_at: now }, { onConflict: "id" });
 
     if (error) {
+      console.error("[Cron] Supabase keep-alive error:", error.message);
       return NextResponse.json(
         { ok: false, message: error.message },
         { status: 500 },
       );
     }
 
-    return NextResponse.json(
-      { ok: true, timestamp: new Date().toISOString() },
-      { status: 200 },
-    );
+    console.log("[Cron] Supabase keep-alive OK:", now);
+    return NextResponse.json({ ok: true, timestamp: now }, { status: 200 });
   } catch (error) {
+    console.error("[Cron] Unexpected keep-alive error:", error);
     return NextResponse.json(
       { ok: false, message: "Internal Server Error" },
       { status: 500 },
