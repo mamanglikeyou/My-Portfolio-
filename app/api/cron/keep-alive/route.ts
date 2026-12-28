@@ -17,21 +17,18 @@ export const GET = async (req: Request) => {
     const supabase = createClient();
     const now = new Date().toISOString();
 
-    const [keepAliveRes, projectsRes, achievementsRes, messagesRes] =
-      await Promise.all([
-        supabase
-          .from("keep_alive")
-          .upsert({ id: 1, pinged_at: now }, { onConflict: "id" }),
-        supabase.from("projects").select("id", { count: "exact" }).limit(5),
-        supabase.from("achievements").select("id", { count: "exact" }).limit(5),
-        supabase.from("messages").select("id", { count: "exact" }).limit(5),
-      ]);
+    const [keepAliveRes, projectsRes, achievementsRes] = await Promise.all([
+      supabase
+        .from("keep_alive")
+        .upsert({ id: 1, pinged_at: now }, { onConflict: "id" }),
+      supabase.from("projects").select("id", { count: "exact" }).limit(5),
+      supabase.from("achievements").select("id", { count: "exact" }).limit(5),
+    ]);
 
     const errors = [
       keepAliveRes.error && `keep_alive: ${keepAliveRes.error.message}`,
       projectsRes.error && `projects: ${projectsRes.error.message}`,
       achievementsRes.error && `achievements: ${achievementsRes.error.message}`,
-      messagesRes.error && `messages: ${messagesRes.error.message}`,
     ].filter(Boolean);
 
     if (errors.length > 0) {
@@ -45,7 +42,6 @@ export const GET = async (req: Request) => {
     const summary = {
       projects: projectsRes.count ?? projectsRes.data?.length ?? 0,
       achievements: achievementsRes.count ?? achievementsRes.data?.length ?? 0,
-      messages: messagesRes.count ?? messagesRes.data?.length ?? 0,
     };
 
     console.log("[Cron] Supabase keep-alive OK:", now, summary);
